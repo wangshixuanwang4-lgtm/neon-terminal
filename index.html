@@ -1,1 +1,145 @@
-
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050812">
+<title>NEON TERMINAL</title>
+<style>
+:root{--bg:#050812;--panel:#0b1424;--line:#18334a;--cyan:#48f3ff;--green:#65ffb1;--muted:#8aa4b8;--pink:#ff4fd8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#12334a 0,transparent 55%),var(--bg);color:#dffaff;font-family:monospace;padding:28px 16px}
+.wrap{width:min(980px,100%);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:8px 0 20px}
+.brand{font-size:clamp(20px,4vw,30px);font-weight:900;letter-spacing:.12em;color:var(--cyan);text-shadow:0 0 18px #48f3ff66}
+.online{font-size:12px;color:var(--green);letter-spacing:.12em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);margin-right:8px}
+.hero{text-align:center;padding:42px 10px 30px}
+.hero h1{font-size:clamp(28px,7vw,54px);margin:0;color:#fff;letter-spacing:.08em;text-shadow:0 0 24px #48f3ff66}
+.hero p{color:var(--muted);font-size:13px;letter-spacing:.18em}
+.clock{font-size:clamp(34px,9vw,62px);font-weight:800;color:var(--cyan);text-shadow:0 0 22px #48f3ff55}
+.date{color:var(--muted);font-size:13px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.panel{background:linear-gradient(145deg,#0d1b2cdd,#08111fdd);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 8px 30px #0005}
+.panel h2{font-size:12px;color:var(--cyan);letter-spacing:.16em;margin:0 0 16px}
+.metric{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin:13px 0 8px}
+.metric strong{color:#e8fcff;font-size:14px}
+.track{height:7px;background:#14283a;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 0 12px #48f3ff88;transition:width .5s}
+.terminal{grid-column:1/-1}
+.screen{height:210px;overflow:auto;background:#030810;border:1px solid #142b3c;border-radius:8px;padding:14px;color:var(--green);font-size:12px;line-height:1.8}
+.log{white-space:pre-wrap;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+button{border:1px solid #236078;background:#0b2030;color:var(--cyan);padding:11px 14px;border-radius:7px;font:inherit;font-size:12px;cursor:pointer;transition:.2s}
+button:hover{background:#12364a;box-shadow:0 0 16px #48f3ff33;transform:translateY(-1px)}
+button.primary{border-color:#267b62;color:var(--green)}
+button.pink{border-color:#74356b;color:#ff8be8}
+footer{text-align:center;color:#526b7c;font-size:11px;padding:28px 0 8px;letter-spacing:.12em}
+body.matrix{background-color:#020b08;background-image:linear-gradient(#65ffb10c 1px,transparent 1px),linear-gradient(90deg,#65ffb10c 1px,transparent 1px);background-size:22px 22px}
+@media(max-width:620px){
+body{padding:18px 12px}
+.grid{grid-template-columns:1fr}
+.terminal{grid-column:auto}
+.hero{padding:34px 6px 24px}
+.panel{padding:16px}
+header{align-items:flex-start;flex-direction:column;gap:8px}
+.screen{height:190px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<div class="brand">NEON TERMINAL<span style="color:var(--pink)">_</span></div>
+<div class="online"><span class="dot"></span>系统在线 / SYSTEM ONLINE</div>
+</header>
+<section class="hero">
+<h1>欢迎进入控制台</h1>
+<p>FUTURE INTERFACE · LIVE SYSTEM MONITOR</p>
+<div class="clock" id="clock">00:00:00</div>
+<div class="date" id="date">正在同步本地时间…</div>
+</section>
+<section class="grid">
+<article class="panel">
+<h2>系统状态 / SYSTEM STATUS</h2>
+<div class="metric"><span>处理器负载 CPU</span><strong id="cpuText">--%</strong></div>
+<div class="track"><div class="fill" id="cpuBar"></div></div>
+<div class="metric"><span>内存占用 MEMORY</span><strong id="memText">--%</strong></div>
+<div class="track"><div class="fill" id="memBar"></div></div>
+<div class="metric"><span>网络状态 NETWORK</span><strong style="color:var(--green)">CONNECTED</strong></div>
+<div class="metric"><span>安全协议 SECURITY</span><strong style="color:var(--green)">ACTIVE</strong></div>
+</article>
+<article class="panel">
+<h2>终端信息 / TERMINAL INFO</h2>
+<div class="metric"><span>设备环境</span><strong>WEB CLIENT</strong></div>
+<div class="metric"><span>运行模式</span><strong id="modeText">STANDARD</strong></div>
+<div class="metric"><span>系统时间</span><strong id="miniTime">--:--:--</strong></div>
+<div class="metric"><span>连接状态</span><strong style="color:var(--green)">稳定</strong></div>
+<p class="muted" style="font-size:12px;line-height:1.8;margin:18px 0 0">这是一个运行在浏览器中的交互式演示界面。状态数据为前端模拟值。</p>
+</article>
+<article class="panel terminal">
+<h2>终端输出 / LIVE LOG</h2>
+<div class="screen" id="screen" aria-live="polite"><div class="log">[SYSTEM] NEON TERMINAL 已启动。<br>[READY] 等待指令输入…</div></div>
+<div class="actions">
+<button class="primary" id="scan">⌁ 扫描系统</button>
+<button class="pink" id="matrix">▦ 矩阵模式</button>
+<button id="run">▶ 运行模拟</button>
+<button id="clear">× 清空终端</button>
+</div>
+</article>
+</section>
+<footer>NEON TERMINAL · BUILT FOR THE FUTURE</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+function tick(){
+const d=new Date();
+const t=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+$("clock").textContent=t;
+$("miniTime").textContent=t;
+$("date").textContent=d.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+}
+function metrics(){
+const cpu=Math.floor(12+Math.random()*68);
+const mem=Math.floor(28+Math.random()*55);
+$("cpuText").textContent=cpu+"%";
+$("memText").textContent=mem+"%";
+$("cpuBar").style.width=cpu+"%";
+$("memBar").style.width=mem+"%";
+}
+function log(message){
+const screen=$("screen");
+const line=document.createElement("div");
+line.className="log";
+const now=new Date();
+line.textContent="["+pad(now.getHours())+":"+pad(now.getMinutes())+":"+pad(now.getSeconds())+"] "+message;
+screen.appendChild(line);
+screen.scrollTop=screen.scrollHeight;
+}
+tick();
+metrics();
+setInterval(tick,1000);
+setInterval(metrics,2400);
+$("scan").addEventListener("click",()=>{
+log("正在扫描本地演示环境…");
+setTimeout(()=>log("扫描完成：界面模块正常，连接状态稳定。"),650);
+});
+$("matrix").addEventListener("click",()=>{
+document.body.classList.toggle("matrix");
+const on=document.body.classList.contains("matrix");
+$("modeText").textContent=on?"MATRIX":"STANDARD";
+log(on?"矩阵视觉模式已启用。":"已返回标准显示模式。");
+});
+$("run").addEventListener("click",()=>{
+log("模拟任务已启动…");
+setTimeout(()=>log("任务完成：所有演示模块响应正常。"),900);
+});
+$("clear").addEventListener("click",()=>{
+$("screen").innerHTML="";
+log("终端已清空，等待新指令…");
+});
+</script>
+</body>
+</html>
